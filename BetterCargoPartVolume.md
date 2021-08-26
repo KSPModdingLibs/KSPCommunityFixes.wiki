@@ -52,6 +52,9 @@ public class MyPartShapeChangingModule : PartModule
 {
     private ShapeDefinition currentShape;
 
+    // return a volume in liters, or -1 if you want to prevent
+    // the part from being storable in inventories (it will still
+    // be manipulable in EVA construction mode)
     private float CFAPI_CurrentCargoVolume()
     {
         return currentShape.packedVolume;
