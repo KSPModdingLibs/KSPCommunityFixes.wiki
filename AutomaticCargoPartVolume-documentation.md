@@ -46,7 +46,18 @@ MODULE
 ```
 
 ### packedVolume API for PartModule
-The public or private instance method with the signature `float GetCargoVolume()` implemented on a `PartModule` derivative will be called prior to the `Part` being stored in an inventory. This allow plugins that alter the shape of a part (ex : Tweakscale, B9PartSwitch...) to properly handle the volume of cargo parts. 
+The public or private instance method with the signature `float GetCargoVolume()` implemented on a `PartModule` derivative will be called prior to the `Part` being stored in an inventory. This allow plugins that alter the shape of a part (ex : Tweakscale, B9PartSwitch...) to properly handle the volume of cargo parts. Example :
+```cs
+public class MyPartShapeChangingModule : PartModule
+{
+    private ShapeDefinition currentShape;
+
+    private float GetCargoVolume()
+    {
+        return currentShape.packedVolume;
+    }
+}
+```
 
 Note that when that method is called, you can't rely anymore on the part geometry (the part scale will be altered), so you must either : 
 - Have config values for the current shape volume
@@ -60,10 +71,10 @@ public override void OnLoad(ConfigNode node)
     // Execute only during prefab (re)compilation
     if (HighLogic.LoadedScene == GameScenes.LOADING || PartLoader.Instance.Recompile)
     {
-        foreach (Variant variant in myVariants)
+        foreach (ShapeDefinition shape in shapes)
         {
             // setup the part transforms/meshes/scale acording to your logic 
-            variant.Activate();
+            shape.Activate();
 
             Collider[] colliders = part.transform.GetComponentsInChildren<Collider>(false);
 
@@ -76,7 +87,7 @@ public override void OnLoad(ConfigNode node)
                     bounds.Encapsulate(colliders[i].bounds);
                 }
 
-                variant.packedVolume = Mathf.Ceil(bounds.size.x * bounds.size.y * bounds.size.z * 1000f);
+                shape.packedVolume = Mathf.Ceil(bounds.size.x * bounds.size.y * bounds.size.z * 1000f);
             }
         }
     }
