@@ -1,5 +1,5 @@
 ### Automatic ModuleCargoPart volume generation
-This patch will generate a value for the `ModuleCargoPart.packedVolume` field **if it set to 0 or isn't defined in the module configuration**. This works by getting the bounds of the part prefab active colliders, after part compilation. Generated volumes are logged to `ksp.log`.
+This patch will generate a value for the `ModuleCargoPart.packedVolume` field **if it set to 0 or isn't defined in the module configuration**. This works by getting the bounds of the part prefab active colliders, after part compilation. Generated volumes are logged to `ksp.log`, and cached in the `PluginData\BetterCargoPartVolume.cfg` file.
 
 ### ModulePartVariants volume switching
 For parts that don't have a `ModuleCargoPart.packedVolume` defined and have a `ModulePartVariants`, a separate volume will be generated for every `VARIANT` that use a `GAMEOBJECTS` definition. Those separate volumes will be used when the part instance is put in an inventory.
@@ -46,48 +46,51 @@ MODULE
 ```
 
 ### packedVolume API for PartModule
-The public or private instance method with the signature `float GetCargoVolume()` implemented on a `PartModule` derivative will be called prior to the `Part` being stored in an inventory. This allow plugins that alter the shape of a part (ex : Tweakscale, B9PartSwitch...) to properly handle the volume of cargo parts. Example :
+The public or private instance method with the signature `float CFAPI_CurrentCargoVolume()` implemented on a `PartModule` derivative will be called prior to the `Part` being stored in an inventory. This allow plugins that alter the shape of a part (ex : Tweakscale, B9PartSwitch...) to properly handle the volume of cargo parts. Example :
 ```cs
 public class MyPartShapeChangingModule : PartModule
 {
     private ShapeDefinition currentShape;
 
-    private float GetCargoVolume()
+    private float CFAPI_CurrentCargoVolume()
     {
         return currentShape.packedVolume;
     }
 }
 ```
 
-Note that when that method is called, you can't rely anymore on the part geometry (the part scale will be altered, and overall things are out of your control), so you must either : 
-- Have config values for the current shape volume
+Note that when that method is called, the part will be in an invalid state sue to how stock processes about-to-be-stored parts. So you must either : 
+- Use pre-configured values for each shape volume
 - Generate volumes during prefab compilation, and save the values
 - Rely on scaling formulas 
 
-Implementing volumes auto-generation can look like this : 
+To generate volumes, you can either roll your own implementation, but for consistency it is recommended that you call the BetterCargoPartVolume method. Example implementation : 
 ```cs
-public override void OnLoad(ConfigNode node)
+public class MyPartShapeChangingModule : PartModule
 {
-    // Execute only during prefab (re)compilation
-    if (HighLogic.LoadedScene == GameScenes.LOADING || PartLoader.Instance.Recompile)
+    // That field will be populated by KSPCommunityFixes, if its AutomaticCargoPartVolume patch is enabled
+    private static Func<Part, float> CFAPI_GetPackedVolumeForPart;
+
+    public override void OnLoad(ConfigNode node)
     {
-        foreach (ShapeDefinition shape in shapes)
+        // Execute only during prefab (re)compilation
+        if (CFAPI_GetPackedVolumeForPart != null && (HighLogic.LoadedScene == GameScenes.LOADING || PartLoader.Instance.Recompile))
         {
-            // setup the part transforms/meshes/scale acording to your logic 
-            shape.Activate();
-
-            Collider[] colliders = part.transform.GetComponentsInChildren<Collider>(false);
-
-            if (colliders.Length > 0)
+            foreach (ShapeDefinition shape in shapes)
             {
-                Bounds bounds = colliders[0].bounds;
+                // Setup the part transforms/meshes/scale according to your module logic 
+                shape.Activate();
 
-                for (int i = 1; i < colliders.Length; i++)
+                // Call the volume-getting method on the part prefab
+                shape.packedVolume = CFAPI_GetPackedVolumeForPart(part);
+
+                // If the method fails to compute a valid volume, it will return -1f.
+                // You can use that value safely, this will prevent the part from being stored
+                // in an inventory, and it will still be manipulable in EVA construction mode
+                if (shape.packedVolume <= 0f)
                 {
-                    bounds.Encapsulate(colliders[i].bounds);
+                   Debug.LogWarning($"Couldn't generate cargo volume for shape {shape.name}");
                 }
-
-                shape.packedVolume = Mathf.Ceil(bounds.size.x * bounds.size.y * bounds.size.z * 1000f);
             }
         }
     }
