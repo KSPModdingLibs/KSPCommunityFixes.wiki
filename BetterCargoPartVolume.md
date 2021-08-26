@@ -1,5 +1,5 @@
 ### Automatic ModuleCargoPart volume generation
-This patch will generate a value for the `ModuleCargoPart.packedVolume` field **if it set to 0 or isn't defined in the module configuration**. This works by getting the bounds of the part prefab active colliders, after part compilation. Generated volumes are logged to `ksp.log`, and cached in the `PluginData\BetterCargoPartVolume.cfg` file.
+This patch will generate a value for the `ModuleCargoPart.packedVolume` field **if it set to 0 or isn't defined in the module configuration**. This works by getting the bounds of the part prefab active mesh renderers or colliders, after part compilation. Generated volumes are logged to `ksp.log` the first time, and cached in the `PluginData\BetterCargoPartVolume.cfg` file.
 
 ### ModulePartVariants volume switching
 For parts that don't have a `ModuleCargoPart.packedVolume` defined and have a `ModulePartVariants`, a separate volume will be generated for every `VARIANT` that use a `GAMEOBJECTS` definition. Those separate volumes will be used when the part instance is put in an inventory.
@@ -106,3 +106,4 @@ public class MyPartShapeChangingModule : PartModule
   - This fixes tons of issues where the part instance mass doesn't match the part prefab mass (modified resources, modules implementing IPartMassModifier...)
 - The patch override the stock implementation of `ModuleCargoPart.GetInfo()`, showing `packed volume: variable` instead of a value when the part use a module implementing volume switching.
 - The patch remove the ability to switch variants from the cargo part icon when the part is stored in an inventory and make use of volume switching
+- The volume cache in `PluginData\BetterCargoPartVolume.cfg` will be invalidated and rebuilt when a config change is detected by ModuleManager
