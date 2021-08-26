@@ -59,7 +59,7 @@ public class MyPartShapeChangingModule : PartModule
 }
 ```
 
-Note that when that method is called, you can't rely anymore on the part geometry (the part scale will be altered), so you must either : 
+Note that when that method is called, you can't rely anymore on the part geometry (the part scale will be altered, and overall things are out of your control), so you must either : 
 - Have config values for the current shape volume
 - Generate volumes during prefab compilation, and save the values
 - Rely on scaling formulas 
