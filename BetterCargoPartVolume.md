@@ -45,11 +45,22 @@ MODULE
 }
 ```
 
-### packedVolume API for PartModule
-The public or private instance method with the signature `float CFAPI_CurrentCargoVolume()` implemented on a `PartModule` derivative will be called prior to the `Part` being stored in an inventory. This allow plugins that alter the shape of a part (ex : Tweakscale, B9PartSwitch...) to properly handle the volume of cargo parts. Example :
+### Variable packedVolume API for PartModules
+
+The BetterCargoPartVolume patch allow other plugins to implement a PartModule interface for handling packedVolume modifications at runtime. This allow plugins that alter the shape of a part (ex : Tweakscale, B9PartSwitch...) to properly handle the volume of cargo parts.
+
+Two instance methods must be implemented :
+- `private/public bool CFAPI_UseMultipleVolumes()` : must return true if that specific part instance can have multiple cargo volumes. If this is set to false, BetterCargoPartVolume will auto-generate a single `packedVolume` for that part, and the `CFAPI_CurrentCargoVolume()` method won't be used for that part. Note that this called on the part prefab, after the part compilation. Changing that value on part instances has no effect. This is purely for optimization purposes, to prevent useless processing. If your module is using multiple volumes most of the time, you can just always return `true`.
+- `private/public float CFAPI_CurrentCargoVolume()` : must return the volume in liters, or `-1` if the part can't be stored in an inventory in its current state. This will be called on running instances, both in the editors and in flight. Note that when that method is called, the part will be in an invalid state due to how stock processes about-to-be-stored parts. So you must either : 
+  - Use pre-configured values for each shape volume
+  - Generate volumes during prefab compilation, and save the values
+  - Rely on scaling formulas 
+
+Example :
 ```cs
 public class MyPartShapeChangingModule : PartModule
 {
+    private List<ShapeDefinition> shapes;
     private ShapeDefinition currentShape;
 
     // return a volume in liters, or -1 if you want to prevent
@@ -59,13 +70,20 @@ public class MyPartShapeChangingModule : PartModule
     {
         return currentShape.packedVolume;
     }
+
+    private bool CFAPI_UseMultipleVolumes()
+    {
+        foreach (ShapeDefinition shape in shapes)
+        {
+            if (shape.isChangingVolume)
+                return true;
+        }
+        return false;
+    }
 }
 ```
 
-Note that when that method is called, the part will be in an invalid state sue to how stock processes about-to-be-stored parts. So you must either : 
-- Use pre-configured values for each shape volume
-- Generate volumes during prefab compilation, and save the values
-- Rely on scaling formulas 
+
 
 To generate volumes, you can either roll your own implementation, but for consistency it is recommended that you call the BetterCargoPartVolume method. Example implementation : 
 ```cs
