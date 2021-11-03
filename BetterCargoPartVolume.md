@@ -1,3 +1,5 @@
+# This is unreleased and out of date
+
 ### Automatic ModuleCargoPart volume generation
 This patch will generate a value for the `ModuleCargoPart.packedVolume` field **if it set to 0 or isn't defined in the module configuration**. This works by getting the bounds of the part prefab active mesh renderers or colliders, after part compilation. Generated volumes are logged to `ksp.log` the first time, and cached in the `PluginData\BetterCargoPartVolume.cfg` file.
 
