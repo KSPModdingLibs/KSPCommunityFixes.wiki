@@ -16,7 +16,7 @@ The only way to completely avoid that issue is to define a persisted identifier,
 
 ## The `0_MultipleModuleInPartAPI.dll` redistribuable assembly
 
-As a part of its **ModuleIndexingMismatch** patch, KSPCommunityFixes provides a `0_MultipleModuleInPartAPI.dll` assembly that you can redistribute alongside your plugin. This assembly contains a `IMultipleModuleInPart` interface that you can implement on a `PartModule`. 
+As a part of its **ModuleIndexingMismatch** patch, KSPCommunityFixes provides a `0_MultipleModuleInPartAPI.dll` assembly that you can redistribute alongside your plugin, and reference from your own assembly. This assembly contains a `IMultipleModuleInPart` interface that you can implement on a `PartModule`. 
 
 When that interface is implemented, the KSPCommunityFixes **ModuleIndexingMismatch** patch will be able to reconnect the module persisted data to its instance in all cases.
 
